@@ -1,0 +1,15 @@
+# PentAI scope declaration — one directive per line (§5).
+# Copy to scope.txt and edit for your engagement. Exclusions always win.
+#
+#   domain  <host>            authorize a host (and subdomains by default)
+#   cidr    <a.b.c.d/n>       authorize an IP range
+#   ip      <a.b.c.d>         authorize a single host
+#   port    <list/ranges>     allowed destination ports (default 80,443)
+#   exclude <host|ip|cidr>    carve-out
+
+# --- Local Docker validation targets (docker/targets/docker-compose.yml) ---
+cidr 172.30.0.0/16
+port 80,443,3000,8080
+
+# DVWA      → http://172.30.0.10/   (host port 8081)
+# Juice Shop → http://172.30.0.11:3000/ (host port 3000)

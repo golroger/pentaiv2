@@ -1,0 +1,37 @@
+# Intentionally-vulnerable validation targets (§6, §12).
+# DVWA and OWASP Juice Shop on a dedicated bridge network, isolated from the
+# host LAN. Declare this network's subnet (or the resolved container IPs) in your
+# PentAI scope so the egress filter authorizes them.
+#
+#   docker compose -f docker/targets/docker-compose.yml up -d
+#
+# DVWA:        http://localhost:8081  (admin / password; set DB on first run)
+# Juice Shop:  http://localhost:3000
+networks:
+  pentai-net:
+    name: pentai-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/16
+
+services:
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: pentai-dvwa
+    ports:
+      - "8081:80"
+    networks:
+      pentai-net:
+        ipv4_address: 172.30.0.10
+    restart: unless-stopped
+
+  juiceshop:
+    image: bkimminich/juice-shop:latest
+    container_name: pentai-juiceshop
+    ports:
+      - "3000:3000"
+    networks:
+      pentai-net:
+        ipv4_address: 172.30.0.11
+    restart: unless-stopped
