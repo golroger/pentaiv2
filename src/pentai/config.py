@@ -63,11 +63,16 @@ class Settings(BaseSettings):
     gateway_image: str = "pentai-gateway:latest"
 
     # ---- Operating controls (§11) ----
+    # Explicit yolo opt-in (§2): skip approval prompts entirely. Auto-approved
+    # actions are still recorded in the audit log.
+    auto_approve: bool = False
     throttle_rps: float = 4.0
     throttle_jitter: float = 0.4
     budget_max_turns: int = 200
     budget_max_wall_seconds: int = 3600
     budget_max_cost_usd: float = 5.0
+    # Per-call tool output cap protecting the context window (§12).
+    tool_output_max_chars: int = 8000
 
     # ---- Paths ----
     home: Path = Field(default=Path("~/.pentai"))

@@ -12,7 +12,9 @@ single-loop agent, built for **parallelism** and **specialization**.
 
 ## Status
 
-Built incrementally, phase by phase. **Phase 1 (foundation) is complete:**
+Built incrementally, phase by phase. **Phases 1–3 are complete.**
+
+**Phase 1 — security foundation:**
 
 - **Scope** (`src/pentai/scope/`) — one `ScopeDeclaration` is the single source
   of truth, consumed by both the app-layer enforcer (resolve-to-IP + redirect-
@@ -28,8 +30,51 @@ Built incrementally, phase by phase. **Phase 1 (foundation) is complete:**
   learned tools (no `docker commit`), idempotent provisioning, provenance tags,
   inspect/reset.
 
-Later phases: blackboard + approval → orchestrator + recon → web specialists →
-network specialist → reporter → persistence/REPL polish.
+**Phase 2 — coordination & control:**
+
+- **Blackboard** (`src/pentai/blackboard/`) — the shared per-session knowledge
+  store: attack-surface map (URLs, forms, technologies, services) with a
+  claim/complete lifecycle, plus privileged findings that a re-discovery can
+  only strengthen. Persisted to `~/.pentai/sessions/<id>/blackboard.json` for
+  resume-without-re-recon.
+- **Approval** (`src/pentai/approval/`) — human-in-the-loop on destructive
+  actions: strategic (specialist dispatch) and tactical (risky tools) approval
+  with approve / skip / approve-all-for-session / quit, fail-closed tool risk,
+  and an explicit `PENTAI_AUTO_APPROVE` yolo opt-in. Every decision is audited.
+
+**Phase 3 — orchestrator + recon:**
+
+- **LLM layer** (`src/pentai/llm/`) — one-command multi-provider chat models
+  (Gemini / Groq / Ollama / OpenAI) with lazy imports.
+- **Tools** (`src/pentai/tools/`) — scope-gated, throttled, approval-checked
+  tool dispatch; the recon toolset (`crawl_website`, `analyze_headers`,
+  `detect_technologies`, `analyze_ssl`, `fuzz_directories`, `scan_ports`,
+  `http_request`) posts discoveries to the blackboard.
+- **Agents** (`src/pentai/agents/`) — the recon specialist on a shared,
+  persistence-first skill template (sliding-window scratch; findings never
+  summarized).
+- **Orchestrator** (`src/pentai/orchestrator/`) — a LangGraph `StateGraph`
+  (plan → dispatch → loop) routing over the blackboard, with a global
+  termination budget and a LangGraph `interrupt()` approval prompter.
+
+**Phase 4 — first web specialist end-to-end:**
+
+- **Offensive + sandbox tools** (`src/pentai/tools/offensive.py`,
+  `sandbox_tools.py`) — `test_sqli` (non-destructive error-based +
+  boolean-blind detection, GET/POST), `record_finding`, and the destructive,
+  approval-gated `run_bash` / `run_python` sandbox tools.
+- **Injection specialist** (`src/pentai/agents/injection.py`) — depth on SQL
+  injection with the §10 fallback chain in its persona; least-privilege
+  toolset.
+- **Surface fan-out routing** (`src/pentai/orchestrator/routing.py`) — the
+  orchestrator routes recon → injection over the injectable surface (forms and
+  parameterized URLs), handing the specialist a concrete target list.
+
+Runs end-to-end: recon maps the surface, the injection specialist confirms SQLi
+and records findings to the blackboard.
+
+Later phases: remaining web specialists (XSS/CSRF, auth) → network specialist →
+reporter → persistence/sync/REPL polish.
 
 ## Requirements
 
